@@ -1,0 +1,4 @@
+# Holds your Atlassian token - never commit it
+.vscode/mcp.json
+.claude/
+CLAUDE.md
