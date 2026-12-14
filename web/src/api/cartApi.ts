@@ -67,3 +67,12 @@ export async function restoreCartItem(itemId: string): Promise<CartResponse> {
   });
   return handleResponse(response);
 }
+
+/** ECART-4 T4: DELETE /api/cart/items/{itemId}; a confirmed, non-undoable remove. */
+export async function removeItem(itemId: string): Promise<CartResponse> {
+  const response = await fetch(`${API_BASE}/items/${itemId}`, {
+    method: 'DELETE',
+    headers: { ...authHeaders() },
+  });
+  return handleResponse(response);
+}

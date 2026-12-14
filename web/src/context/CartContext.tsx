@@ -16,6 +16,12 @@ interface CartContextValue {
   changeQuantity: (itemId: string, quantity: number) => Promise<CartResponse | null>;
   /** ECART-3 T10: calls POST /api/cart/items/{itemId}/restore. */
   restoreItem: (itemId: string) => Promise<CartResponse>;
+  /**
+   * ECART-4 T5: calls DELETE /api/cart/items/{itemId}. On success, replaces
+   * cart state and returns the response. On failure, the error propagates
+   * and cart state is left untouched (FR-8, NFR-2).
+   */
+  removeItem: (itemId: string) => Promise<CartResponse>;
   /** Cart quantity already held for a product, or 0 if it isn't in the cart (used to disable Add to Cart at the stock limit - AC-3). */
   quantityInCart: (productId: string) => number;
 }
@@ -69,6 +75,12 @@ export function CartProvider({ children }: { children: ReactNode }) {
     return response;
   }, []);
 
+  const removeItem = useCallback(async (itemId: string) => {
+    const response = await cartApi.removeItem(itemId);
+    setCart(response);
+    return response;
+  }, []);
+
   const quantityInCart = useCallback(
     (productId: string) => cart?.items.find((item) => item.productId === productId)?.quantity ?? 0,
     [cart],
@@ -76,7 +88,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   return (
     <CartContext.Provider
-      value={{ cart, loading, addItem, changeQuantity, restoreItem, quantityInCart }}
+      value={{ cart, loading, addItem, changeQuantity, restoreItem, removeItem, quantityInCart }}
     >
       {children}
     </CartContext.Provider>

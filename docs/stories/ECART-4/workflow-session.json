@@ -1,0 +1,121 @@
+{
+  "schemaVersion": 1,
+  "issue": {
+    "key": "ECART-4",
+    "title": "Remove an item from the cart",
+    "url": "https://sasikanthreddy215.atlassian.net/browse/ECART-4",
+    "branch": "feature/ecart-4-remove-item-from-cart",
+    "targetBranch": "main"
+  },
+  "artifactDirectory": "docs/stories/ECART-4",
+  "currentStage": "pull-request",
+  "workflowStatus": "Awaiting Approval",
+  "nextAction": "Approve PR draft; then separately authorize commit, push and PR creation",
+  "context": {
+    "keptThroughPlanning": true,
+    "implementationChoice": "Keep"
+  },
+  "stages": {
+    "requirements": {
+      "number": 1,
+      "name": "Requirements Analysis",
+      "agent": "ECART Requirements",
+      "status": "Passed",
+      "artifacts": ["requirements.md"],
+      "approval": { "status": "Approved", "evidence": "yes, approve and start Stage 2", "date": "2026-12-14" },
+      "commit": null,
+      "notes": "Matches the pre-existing 'Agreed requirements (Copilot Step 1)' Jira comment from 2026-12-13 (confirmation dialog required, no undo); no new Jira comment posted since one already exists and matches."
+    },
+    "architecture": {
+      "number": 2,
+      "name": "Architecture Design",
+      "agent": "ECART Architecture",
+      "status": "Passed",
+      "artifacts": ["architecture.md"],
+      "approval": { "status": "Approved", "evidence": "yes, approve and start Stage 3", "date": "2026-12-14" },
+      "commit": null,
+      "notes": "New DELETE /api/cart/items/{itemId} hard-delete, no undo (FR-7). No overview changes needed - overview already documented this contract, unimplemented until now. Noted separately: GET /api/cart is also documented but unimplemented (pre-existing gap, out of scope)."
+    },
+    "design-review": {
+      "number": 3,
+      "name": "Design Review",
+      "agent": "ECART Design Review",
+      "status": "Passed",
+      "artifacts": ["design-review.md", "architecture.md (amended)"],
+      "approval": { "status": "Approved", "evidence": "yes, approve and start Stage 4", "date": "2026-12-14" },
+      "commit": null,
+      "notes": "DR-1 and DR-2 (both Medium) accepted and fixed directly in architecture.md. DR-3 (Low) deferred to Stage 4. No Critical/High blockers."
+    },
+    "implementation-planning": {
+      "number": 4,
+      "name": "Implementation Planning",
+      "agent": "ECART Implementation Plan",
+      "status": "Passed",
+      "artifacts": ["impl-plan.md"],
+      "approval": { "status": "Approved", "evidence": "yes, approve, keep context, and do T1-T8", "date": "2026-12-14" },
+      "commit": null,
+      "notes": "8 tasks (T1-T8), no overview-update task needed. Context kept; task batch approved: T1-T8 (all)."
+    },
+    "implementation": {
+      "number": 5,
+      "name": "Implementation",
+      "agent": "ECART Implementation",
+      "status": "Passed",
+      "artifacts": ["implementation-notes.md"],
+      "approval": { "status": "Approved", "evidence": "yes, approve and start Stage 6", "date": "2026-12-14" },
+      "commit": null,
+      "notes": "T1-T8 all complete. Backend: 22/22 tests pass (5 new). Frontend: 24/24 tests pass (6 new); clean tsc build."
+    },
+    "code-review": {
+      "number": 6,
+      "name": "Code Review",
+      "agent": "ECART Code Review",
+      "status": "Passed",
+      "artifacts": ["review-notes.md"],
+      "approval": { "status": "Approved", "evidence": "yes, approve and start Stage 7", "date": "2026-12-14" },
+      "commit": null,
+      "notes": "Approved. One Low finding (CR-1, raw 404 error text on an edge-case race) deferred, not blocking. No Critical/High/Medium findings."
+    },
+    "verification": {
+      "number": 7,
+      "name": "Verification",
+      "agent": "ECART Verification",
+      "status": "Passed",
+      "artifacts": ["verify-notes.md"],
+      "approval": { "status": "Approved", "evidence": "yes, approve and start Stage 8", "date": "2026-12-14" },
+      "commit": null,
+      "notes": "Verified. 7/7 AC, 3/4 NFR (NFR-3 viewport not verified). Fixed a flaky unit test (Instant.now() tick collision) during this stage - test-only fix, not a product defect."
+    },
+    "pull-request": {
+      "number": 8,
+      "name": "Pull Request",
+      "agent": "ECART PR Description",
+      "status": "Awaiting Approval",
+      "artifacts": ["pr-summary.md"],
+      "approval": { "status": "Pending", "evidence": null, "date": null },
+      "commit": null,
+      "notes": "Draft ready: title '[AI-generated] ECART-4: Remove an item from the cart', label ai-generated, source feature/ecart-4-remove-item-from-cart, target main. Not yet committed/pushed/PR'd."
+    }
+  },
+  "agentRuns": [
+    {
+      "runId": "requirements-1",
+      "stage": "requirements",
+      "agent": "ECART Requirements",
+      "status": "Done",
+      "startedAt": "2026-12-14T17:12:26Z",
+      "finishedAt": "2026-12-14T17:40:00Z",
+      "inputs": ["Jira ECART-4"],
+      "outputs": ["docs/stories/ECART-4/requirements.md"],
+      "summary": "Drafted fresh requirements first, then discovered a pre-existing, conflicting 'Agreed requirements' Jira comment from 2026-12-13; user chose to use that version. requirements.md rewritten to match it exactly; no duplicate Jira comment posted."
+    }
+  ],
+  "exceptions": [
+    {
+      "stage": "requirements",
+      "description": "Initial draft (no confirmation dialog, 1-hour undo reused from ECART-3) conflicted with a pre-existing agreed-requirements Jira comment from 2026-12-13 (confirmation dialog required, no undo). User resolved by choosing the pre-existing Jira version.",
+      "resolution": "requirements.md rewritten to match the 2026-12-13 Jira comment exactly."
+    }
+  ],
+  "updatedAt": "2026-12-14T17:45:00Z"
+}
