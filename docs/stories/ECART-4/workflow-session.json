@@ -9,8 +9,8 @@
   },
   "artifactDirectory": "docs/stories/ECART-4",
   "currentStage": "pull-request",
-  "workflowStatus": "Awaiting Approval",
-  "nextAction": "Approve PR draft; then separately authorize commit, push and PR creation",
+  "workflowStatus": "Passed",
+  "nextAction": "Workflow complete.",
   "context": {
     "keptThroughPlanning": true,
     "implementationChoice": "Keep"
@@ -90,11 +90,11 @@
       "number": 8,
       "name": "Pull Request",
       "agent": "ECART PR Description",
-      "status": "Awaiting Approval",
+      "status": "Passed",
       "artifacts": ["pr-summary.md"],
-      "approval": { "status": "Pending", "evidence": null, "date": null },
-      "commit": null,
-      "notes": "Draft ready: title '[AI-generated] ECART-4: Remove an item from the cart', label ai-generated, source feature/ecart-4-remove-item-from-cart, target main. Not yet committed/pushed/PR'd."
+      "approval": { "status": "Approved", "evidence": "ok", "date": "2026-12-14" },
+      "commit": "e57624a71665b2db57afc1813290136848854866",
+      "notes": "External reconciliation: PR #1 merged sasikanthreddya/copilot-capstone feature/ecart-4-remove-item-from-cart into main as merge commit e26f2a858c03e974e39a6df0198389bdfe5029e6. Local and origin main both contain the merge."
     }
   },
   "agentRuns": [
@@ -117,5 +117,5 @@
       "resolution": "requirements.md rewritten to match the 2026-12-13 Jira comment exactly."
     }
   ],
-  "updatedAt": "2026-12-14T17:45:00Z"
+  "updatedAt": "2026-12-14T23:22:27+05:30"
 }
