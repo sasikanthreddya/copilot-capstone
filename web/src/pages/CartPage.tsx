@@ -1,10 +1,13 @@
+import { useState } from 'react';
 import { useCart } from '../context/CartContext';
 import { Notifications, useNotifications } from '../components/Notifications';
+import { ApiError } from '../api/types';
 
-/** ECART-3 T11. */
+/** ECART-3 T11, ECART-4 T6. */
 export function CartPage() {
-  const { cart, changeQuantity, restoreItem } = useCart();
+  const { cart, changeQuantity, restoreItem, removeItem } = useCart();
   const { notifications, notify } = useNotifications();
+  const [confirmingItemId, setConfirmingItemId] = useState<string | null>(null);
 
   async function handleChange(itemId: string, quantity: number) {
     const response = await changeQuantity(itemId, Math.max(0, quantity));
@@ -23,6 +26,26 @@ export function CartPage() {
 
   async function handleRestore(itemId: string) {
     await restoreItem(itemId);
+  }
+
+  function handleRemoveClick(itemId: string) {
+    setConfirmingItemId(itemId);
+  }
+
+  function handleCancelRemove() {
+    setConfirmingItemId(null);
+  }
+
+  /** ECART-4 FR-3,FR-8: confirmed removal; on failure the item stays and an error is shown. */
+  async function handleConfirmRemove(itemId: string) {
+    try {
+      await removeItem(itemId);
+    } catch (error) {
+      const message = error instanceof ApiError ? error.message : 'Could not remove this item. Please try again.';
+      notify('error', message);
+    } finally {
+      setConfirmingItemId(null);
+    }
   }
 
   if (!cart) {
@@ -61,6 +84,25 @@ export function CartPage() {
               +
             </button>
             <span>{item.lineTotal.toFixed(2)}</span>
+
+            {confirmingItemId === item.itemId ? (
+              <span data-testid={`confirm-remove-${item.itemId}`}>
+                Remove this item from your cart?{' '}
+                <button type="button" aria-label={`Confirm remove ${item.name}`}
+                        onClick={() => handleConfirmRemove(item.itemId)}>
+                  Remove
+                </button>
+                <button type="button" aria-label={`Cancel remove ${item.name}`}
+                        onClick={handleCancelRemove}>
+                  Cancel
+                </button>
+              </span>
+            ) : (
+              <button type="button" aria-label={`Remove ${item.name}`}
+                      onClick={() => handleRemoveClick(item.itemId)}>
+                🗑
+              </button>
+            )}
           </li>
         ))}
       </ul>

@@ -5,7 +5,7 @@ import { CartProvider, useCart } from './CartContext';
 import * as cartApi from '../api/cartApi';
 
 function Harness({ productId }: { productId: string }) {
-  const { cart, addItem, changeQuantity, restoreItem, quantityInCart } = useCart();
+  const { cart, addItem, changeQuantity, restoreItem, removeItem, quantityInCart } = useCart();
   return (
     <div>
       <span data-testid="item-count">{cart?.itemCount ?? 0}</span>
@@ -13,6 +13,7 @@ function Harness({ productId }: { productId: string }) {
       <button onClick={() => addItem(productId)}>add</button>
       <button onClick={() => changeQuantity('i1', 3)}>change</button>
       <button onClick={() => restoreItem('i1')}>restore</button>
+      <button onClick={() => removeItem('i1')}>remove</button>
     </div>
   );
 }
@@ -113,5 +114,35 @@ describe('CartContext', () => {
     await userEvent.click(screen.getByText('restore'));
 
     await waitFor(() => expect(screen.getByTestId('item-count')).toHaveTextContent('1'));
+  });
+
+  it('removeItem replaces state with the response (ECART-4 T5)', async () => {
+    vi.spyOn(cartApi, 'getCart').mockResolvedValue({
+      cartId: 'c1',
+      items: [{ itemId: 'i1', productId: 'p1', name: 'Toy car', unitPrice: 9.99, quantity: 1, lineTotal: 9.99, availableQuantity: 5 }],
+      itemCount: 1,
+      total: 9.99,
+      currency: 'USD',
+      updatedAt: '',
+    });
+    vi.spyOn(cartApi, 'removeItem').mockResolvedValue({
+      cartId: 'c1',
+      items: [],
+      itemCount: 0,
+      total: 0,
+      currency: 'USD',
+      updatedAt: '',
+    });
+
+    render(
+      <CartProvider>
+        <Harness productId="p1" />
+      </CartProvider>,
+    );
+
+    await waitFor(() => expect(screen.getByTestId('item-count')).toHaveTextContent('1'));
+    await userEvent.click(screen.getByText('remove'));
+
+    await waitFor(() => expect(screen.getByTestId('item-count')).toHaveTextContent('0'));
   });
 });

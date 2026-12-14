@@ -119,4 +119,13 @@ public class Cart {
     public void purgeExpiredRemovedItems(Instant now) {
         items.removeIf(item -> item.isExpired(now));
     }
+
+    /**
+     * ECART-4: hard-remove a line (no undo), relying on the same
+     * {@code orphanRemoval = true} mechanism as {@link #purgeExpiredRemovedItems}.
+     * Caller is responsible for checking the item is {@code ACTIVE} first.
+     */
+    public void removeItem(UUID itemId) {
+        items.removeIf(item -> item.getId().equals(itemId));
+    }
 }

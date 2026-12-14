@@ -8,6 +8,7 @@ import com.ecart.cartservice.service.CartService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -19,8 +20,9 @@ import java.util.UUID;
 
 /**
  * ECART-2: POST /api/cart/items. ECART-3: PATCH /api/cart/items/{itemId}
- * and POST /api/cart/items/{itemId}/restore. GET/DELETE on /api/cart are
- * reused-without-change per architecture.md and are out of scope here.
+ * and POST /api/cart/items/{itemId}/restore. ECART-4: DELETE
+ * /api/cart/items/{itemId}. GET /api/cart is documented in
+ * docs/architecture-overview.md but not yet implemented by any story.
  */
 @RestController
 @RequestMapping("/api/cart")
@@ -55,6 +57,13 @@ public class CartController {
     public ResponseEntity<CartResponse> restoreItem(@PathVariable UUID itemId, HttpServletRequest httpRequest) {
         CartIdentityResolver.ResolvedCart resolved = cartIdentityResolver.resolve(httpRequest);
         CartResponse response = cartService.restoreItem(resolved.cartId(), itemId);
+        return withGuestTokenHeader(resolved, response);
+    }
+
+    @DeleteMapping("/items/{itemId}")
+    public ResponseEntity<CartResponse> removeItem(@PathVariable UUID itemId, HttpServletRequest httpRequest) {
+        CartIdentityResolver.ResolvedCart resolved = cartIdentityResolver.resolve(httpRequest);
+        CartResponse response = cartService.removeItem(resolved.cartId(), itemId);
         return withGuestTokenHeader(resolved, response);
     }
 

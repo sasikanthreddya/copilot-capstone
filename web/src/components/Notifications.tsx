@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-export type NotificationKind = 'success' | 'info';
+export type NotificationKind = 'success' | 'info' | 'error';
 
 export interface NotificationMessage {
   id: number;

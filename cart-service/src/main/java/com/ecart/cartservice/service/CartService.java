@@ -157,6 +157,29 @@ public class CartService {
         return cartMapper.toResponse(cart, Map.of(), List.of(), List.of());
     }
 
+    /**
+     * ECART-4: a confirmed, non-undoable remove (FR-1 to FR-8), distinct
+     * from ECART-3's quantity-to-0 soft-remove/undo path. Requires the
+     * item to be ACTIVE (design-review DR-1) so a line ECART-3 already
+     * soft-removed and left pending undo is never hard-deleted here.
+     * {@code cart.touch()} bumps the cart's version (DR-2) so a concurrent
+     * write is detectable as 409 CONCURRENT_UPDATE, same as every other
+     * cart-write method.
+     */
+    @Transactional
+    public CartResponse removeItem(UUID cartId, UUID itemId) {
+        Cart cart = cartRepository.findById(cartId).orElseThrow();
+        CartItem item = cart.findItemById(itemId);
+        if (item == null || !item.isActive()) {
+            throw new CartItemNotFoundException(itemId);
+        }
+
+        cart.removeItem(itemId);
+        cart.touch();
+
+        return cartMapper.toResponse(cart, Map.of(), List.of(), List.of());
+    }
+
     private RemovedItemResponse toRemovedItemResponse(CartItem item) {
         ProductClient.ProductDetails product = productClient.getProduct(item.getProductId());
         return new RemovedItemResponse(item.getId(), item.getProductId(), product.name(),
