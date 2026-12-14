@@ -86,9 +86,22 @@ public class Cart {
         this.updatedAt = Instant.now();
     }
 
-    public CartItem findItemByProductId(UUID productId) {
+    /**
+     * Matches only an {@code ACTIVE} line, so a soft-removed line for the
+     * same product (ECART-3, still within its undo window) does not block
+     * adding or updating a new active line.
+     */
+    public CartItem findActiveItemByProductId(UUID productId) {
         return items.stream()
+                .filter(CartItem::isActive)
                 .filter(item -> item.getProductId().equals(productId))
+                .findFirst()
+                .orElse(null);
+    }
+
+    public CartItem findItemById(UUID itemId) {
+        return items.stream()
+                .filter(item -> item.getId().equals(itemId))
                 .findFirst()
                 .orElse(null);
     }
@@ -96,5 +109,14 @@ public class Cart {
     public void addItem(CartItem item) {
         item.setCart(this);
         items.add(item);
+    }
+
+    /**
+     * ECART-3: lazily purge soft-removed lines whose undo window has
+     * passed (FR-11), on the next read or write for this cart. Relies on
+     * {@code orphanRemoval = true} to delete the row.
+     */
+    public void purgeExpiredRemovedItems(Instant now) {
+        items.removeIf(item -> item.isExpired(now));
     }
 }

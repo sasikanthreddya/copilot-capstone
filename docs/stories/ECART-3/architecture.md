@@ -24,7 +24,10 @@ overview).
   (FR-5 to FR-7), shows the clamp message returned by the API (FR-4), shows
   a per-line "Undo" affordance when a line is auto-removed (FR-9), and shows
   an out-of-stock indicator with suggested products for a line that goes out
-  of stock mid-update (FR-10).
+  of stock mid-update (FR-10). Because FR-7 fires a `PATCH` per keystroke,
+  the control tracks a per-item request sequence and discards any response
+  that is no longer the latest in-flight request for that item, so a stale
+  response from an earlier keystroke can never overwrite a newer one.
 - **CartContext** (CHANGED) — still replaces its state with the full
   `CartResponse` on every call; now also reads the optional `removedItems`
   and `outOfStockItems` fields (see below) from that response to drive the
@@ -114,9 +117,9 @@ are unaffected):
   `items` at `availableQuantity`, and `message` (new field on the item,
   e.g. `"Only 3 left in stock."`) carries the remaining-stock text (FR-4).
 
-Errors: `400 VALIDATION_ERROR`, `404 CART_ITEM_NOT_FOUND`. (`409
-INSUFFICIENT_STOCK` is no longer returned by this endpoint — see clamp
-behavior above.)
+Errors: `400 VALIDATION_ERROR`, `404 CART_ITEM_NOT_FOUND`,
+`409 CONCURRENT_UPDATE` (reused, overview §6). (`409 INSUFFICIENT_STOCK` is
+no longer returned by this endpoint — see clamp behavior above.)
 
 ### `POST /api/cart/items/{itemId}/restore` — NEW
 
@@ -130,7 +133,7 @@ stock has since dropped below that quantity).
 
 Errors: `404 CART_ITEM_NOT_FOUND` (never removed, already purged, or undo
 window expired), `409 INSUFFICIENT_STOCK` (stock is now 0, so nothing can be
-restored).
+restored), `409 CONCURRENT_UPDATE` (reused, overview §6).
 
 ### `DELETE /api/cart/items/{itemId}` — unchanged (listed by name only)
 

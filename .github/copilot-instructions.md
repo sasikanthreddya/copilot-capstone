@@ -13,12 +13,27 @@ the overview; it never defines a new architecture. Changes a story needs in the
 overview are listed under "Proposed changes to the architecture overview" in
 that story's architecture.md and applied to the overview only after approval.
 
+## Running the pipeline
+Pick the **SDLC Orchestrator** agent and give it a Jira key (e.g. `ECART-5`).
+It runs the 8 stage agents one at a time, in order, and stops for your
+approval between stages. Each stage agent can also be run on its own.
+- Configuration (stages, agents, files, branches, test commands, commit
+  trailer, PR markers): `.github/agents/SDLCWorkflowConfig.json`
+- Stage checklists: `.github/skills/<stage>/SKILL.md`
+- Shared rules: `.github/instructions/sdlc-workflow.instructions.md`
+- Hooks that enforce the gates: `.github/hooks/`
+
 ## One folder per story
 Every SDLC artifact for a story lives in `docs/stories/<JIRA-KEY>/`:
-- requirements.md   (Step 1)
-- architecture.md   (Step 2)
-- design-review.md  (Step 3)
-- impl-plan.md      (Step 4)
+- requirements.md          (Stage 1)
+- architecture.md          (Stage 2)
+- design-review.md         (Stage 3)
+- impl-plan.md             (Stage 4)
+- implementation-notes.md  (Stage 5)
+- review-notes.md          (Stage 6)
+- verify-notes.md          (Stage 7)
+- pr-summary.md            (Stage 8)
+- workflow-session.json    (checkpoint, written only by the orchestrator)
 Never put one story's content in another story's folder.
 
 ## Rules for every step
@@ -29,4 +44,6 @@ Never put one story's content in another story's folder.
   code comments, tests and the PR.
 - Show the file to the user and wait for approval before finishing.
 - Never print, log or commit secrets such as tokens.
-- Put the Jira key in commit messages and PR titles, e.g. "ECART-2: ...".
+- Put the Jira key in commit messages and PR titles. Commits: "ECART-2: ..."
+  ending with the Copilot `Co-authored-by` trailer from the config. PR titles:
+  "[AI-generated] ECART-2: ..." with the `ai-generated` label.

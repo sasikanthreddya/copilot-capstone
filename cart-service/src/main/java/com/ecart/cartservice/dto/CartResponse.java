@@ -11,6 +11,8 @@ public record CartResponse(
         int itemCount,
         BigDecimal total,
         String currency,
-        Instant updatedAt
+        Instant updatedAt,
+        List<RemovedItemResponse> removedItems,
+        List<OutOfStockItemResponse> outOfStockItems
 ) {
 }

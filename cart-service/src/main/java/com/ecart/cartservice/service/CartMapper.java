@@ -6,6 +6,8 @@ import com.ecart.cartservice.domain.Cart;
 import com.ecart.cartservice.domain.CartItem;
 import com.ecart.cartservice.dto.CartItemResponse;
 import com.ecart.cartservice.dto.CartResponse;
+import com.ecart.cartservice.dto.OutOfStockItemResponse;
+import com.ecart.cartservice.dto.RemovedItemResponse;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
@@ -28,9 +30,16 @@ class CartMapper {
      * @param itemMessages keyed by {@link CartItem#getId()}; carries the
      *                     stock-limit message for a line that was just
      *                     clamped by this request (ECART-2 FR-5).
+     * @param removedItems a line this request just soft-removed (ECART-3
+     *                     FR-9), or empty.
+     * @param outOfStockItems a line found out of stock during this request
+     *                        (ECART-3 FR-10), or empty.
      */
-    CartResponse toResponse(Cart cart, Map<UUID, String> itemMessages) {
+    CartResponse toResponse(Cart cart, Map<UUID, String> itemMessages,
+                             List<RemovedItemResponse> removedItems,
+                             List<OutOfStockItemResponse> outOfStockItems) {
         List<CartItemResponse> items = cart.getItems().stream()
+                .filter(CartItem::isActive)
                 .map(item -> toItemResponse(item, itemMessages.get(item.getId())))
                 .toList();
 
@@ -40,7 +49,8 @@ class CartMapper {
 
         int itemCount = items.stream().mapToInt(CartItemResponse::quantity).sum();
 
-        return new CartResponse(cart.getId(), items, itemCount, total, "USD", cart.getUpdatedAt());
+        return new CartResponse(cart.getId(), items, itemCount, total, "USD", cart.getUpdatedAt(),
+                removedItems, outOfStockItems);
     }
 
     private CartItemResponse toItemResponse(CartItem item, String message) {

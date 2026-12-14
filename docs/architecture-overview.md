@@ -30,8 +30,8 @@ React SPA (`web/`) talking only to the API gateway.
 
 | Area | Responsibility |
 | --- | --- |
-| Product page | Shows product details and stock state; **Add to Cart** button |
-| Cart page | Lists cart lines with quantity control, line totals, cart total, remove control, empty-cart state |
+| Product page | Shows product details and stock state; **Add to Cart** button, disabled when the product is out of stock or when the cart already holds it at the stock limit |
+| Cart page | Lists cart lines with a stepper + numeric quantity control (validated against stock on every click/keystroke, with a per-item request sequence so a stale response can't overwrite a newer one), line totals, cart total, an inline Undo affordance for a just-removed line (1-hour window), an out-of-stock indicator with same-category suggested products, empty-cart state |
 | Header cart badge | Shows the cart item count (total quantity) |
 | Cart state (`CartContext`) | Holds the current cart returned by the API; every cart call returns the full cart, which replaces local state |
 | API client (`api/cartApi.ts`, `api/productApi.ts`) | Typed wrappers over the REST APIs below; attaches the JWT or guest cart token; maps the standard error format to UI messages |
@@ -60,8 +60,9 @@ The caller is identified by the JWT (signed-in shopper) or by the
 | Operation | Method and path | Request body | Success response | Errors |
 | --- | --- | --- | --- | --- |
 | Get cart | `GET /api/cart` | none | `200 CartResponse` (empty cart if none exists) | `401 UNAUTHORIZED` |
-| Add item | `POST /api/cart/items` | `{ "productId": "uuid", "quantity": 1 }` | `200 CartResponse` (adds a line or increases the existing line) | `400 VALIDATION_ERROR`, `404 PRODUCT_NOT_FOUND`, `409 INSUFFICIENT_STOCK` |
-| Change quantity | `PATCH /api/cart/items/{itemId}` | `{ "quantity": 3 }` | `200 CartResponse` | `400 VALIDATION_ERROR`, `404 CART_ITEM_NOT_FOUND`, `409 INSUFFICIENT_STOCK` |
+| Add item | `POST /api/cart/items` | `{ "productId": "uuid" }` | `200 CartResponse` (adds quantity 1, or increases the existing line by 1; clamped to stock instead of rejected when some stock remains) | `400 VALIDATION_ERROR`, `404 PRODUCT_NOT_FOUND`, `409 INSUFFICIENT_STOCK` (only when stock is 0), `409 CONCURRENT_UPDATE` |
+| Change quantity | `PATCH /api/cart/items/{itemId}` | `{ "quantity": 0 }` (0 or more; 0 soft-removes the line) | `200 CartResponse` (clamped to stock instead of rejected when some stock remains; a line found out of stock is soft-removed) | `400 VALIDATION_ERROR`, `404 CART_ITEM_NOT_FOUND`, `409 CONCURRENT_UPDATE` |
+| Restore item | `POST /api/cart/items/{itemId}/restore` | none | `200 CartResponse` (restores a soft-removed line within its 1-hour undo window, clamped to current stock if it has dropped) | `404 CART_ITEM_NOT_FOUND` (never removed, already purged, or window expired), `409 INSUFFICIENT_STOCK` (stock is now 0), `409 CONCURRENT_UPDATE` |
 | Remove item | `DELETE /api/cart/items/{itemId}` | none | `200 CartResponse` | `404 CART_ITEM_NOT_FOUND` |
 
 `CartResponse`:
@@ -77,16 +78,41 @@ The caller is identified by the JWT (signed-in shopper) or by the
       "unitPrice": 9.99,
       "quantity": 2,
       "lineTotal": 19.98,
-      "availableQuantity": 5
+      "availableQuantity": 5,
+      "message": "Only 2 left in stock."
     }
   ],
   "itemCount": 2,
   "total": 19.98,
   "currency": "USD",
-  "updatedAt": "2026-01-01T12:00:00Z"
+  "updatedAt": "2026-01-01T12:00:00Z",
+  "removedItems": [
+    {
+      "itemId": "uuid",
+      "productId": "uuid",
+      "name": "Toy car",
+      "quantity": 2,
+      "undoExpiresAt": "2026-01-01T13:00:00Z"
+    }
+  ],
+  "outOfStockItems": [
+    {
+      "itemId": "uuid",
+      "productId": "uuid",
+      "name": "Toy car",
+      "availableQuantity": 0,
+      "message": "This item just went out of stock.",
+      "suggestedProducts": [
+        { "productId": "uuid", "name": "Toy bike", "unitPrice": 12.5 }
+      ]
+    }
+  ]
 }
 ```
 
+`items[].message` is present only on a line just clamped to `availableQuantity`.
+`removedItems` and `outOfStockItems` are present only when this request
+soft-removed or found a line out of stock; both are empty arrays otherwise.
 `409 INSUFFICIENT_STOCK` carries `details.availableQuantity` so the UI can show
 the remaining stock count.
 
@@ -95,6 +121,7 @@ Supporting read APIs used by the frontend:
 | Service | Method and path | Response |
 | --- | --- | --- |
 | ProductService | `GET /api/products/{productId}` | Product details |
+| ProductService | `GET /api/products/{productId}/similar?limit=4` | `{ "products": [{ "productId", "name", "unitPrice" }] }` — active products in the same category, excluding itself |
 | InventoryService | `GET /api/inventory/{productId}` | `{ "productId", "availableQuantity" }` |
 
 ## 5. Data model
@@ -133,15 +160,22 @@ erDiagram
         uuid id PK
         uuid cart_id FK
         uuid product_id
-        int quantity "greater than 0"
+        int quantity "greater than 0 while ACTIVE"
         decimal unit_price "price snapshot"
         timestamp added_at
+        string status "ACTIVE or REMOVED"
+        timestamp removed_at "set when soft-removed"
+        timestamp undo_expires_at "removed_at + 1 hour; purged lazily past this"
     }
 ```
 
 Rules:
-- One `CART_ITEM` per product per cart (unique `cart_id, product_id`).
-- `quantity` is always at least 1; a line with no quantity is deleted.
+- One `ACTIVE` `CART_ITEM` per product per cart, enforced in application code
+  (CartService), not a schema constraint — a `REMOVED` line for the same
+  product may coexist while its 1-hour undo window is open.
+- `quantity` is always at least 1 while `ACTIVE`; a line reduced to quantity
+  0, or found out of stock, is soft-removed (`status = REMOVED`) rather than
+  deleted, and is purged lazily once `undo_expires_at` has passed.
 - Carts are stored server-side, so they survive sign-out and browser restarts.
 - Totals are computed by CartService on every read; they are not stored.
 - In MySQL, `uuid` columns are stored as `CHAR(36)`, `decimal` as
@@ -237,6 +271,7 @@ flowchart LR
     GW --> OS["OrderService"]
 
     CS -->|price, name| PS
+    CS -->|similar products| PS
     CS -->|available quantity| IS
     OS -->|reads cart| CS
     OS -->|reserve stock| IS

@@ -45,3 +45,25 @@ export async function addItem(productId: string): Promise<CartResponse> {
   });
   return handleResponse(response);
 }
+
+/** ECART-3 T9: PATCH /api/cart/items/{itemId}; quantity 0 auto-removes the line. */
+export async function changeQuantity(itemId: string, quantity: number): Promise<CartResponse> {
+  const response = await fetch(`${API_BASE}/items/${itemId}`, {
+    method: 'PATCH',
+    headers: {
+      'Content-Type': 'application/json',
+      ...authHeaders(),
+    },
+    body: JSON.stringify({ quantity }),
+  });
+  return handleResponse(response);
+}
+
+/** ECART-3 T9: POST /api/cart/items/{itemId}/restore, within the 1-hour undo window. */
+export async function restoreCartItem(itemId: string): Promise<CartResponse> {
+  const response = await fetch(`${API_BASE}/items/${itemId}/restore`, {
+    method: 'POST',
+    headers: { ...authHeaders() },
+  });
+  return handleResponse(response);
+}

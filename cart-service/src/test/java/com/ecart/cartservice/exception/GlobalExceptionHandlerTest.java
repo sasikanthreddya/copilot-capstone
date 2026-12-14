@@ -24,6 +24,14 @@ class GlobalExceptionHandlerTest {
     }
 
     @Test
+    void mapsCartItemNotFoundTo404() {
+        var response = handler.handleCartItemNotFound(new CartItemNotFoundException(UUID.randomUUID()), request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+        assertThat(response.getBody().code()).isEqualTo("CART_ITEM_NOT_FOUND");
+    }
+
+    @Test
     void mapsInsufficientStockTo409WithAvailableQuantityDetail() {
         var response = handler.handleInsufficientStock(new InsufficientStockException(0), request);
 

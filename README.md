@@ -75,12 +75,21 @@ that story's change (components touched, APIs added or changed, data changes,
 sequence diagram, FR/NFR coverage) and lists any proposed change to the overview
 separately.
 
-## Steps (run each with the Jira key, e.g. ECART-2)
-| Step | Command | Output |
+## Steps
+
+Select the matching **ECART** agent in the Copilot Agent picker, then provide
+the Jira key (for example, `ECART-2`). Each agent confirms the key before it
+starts. The workspace agents are defined in `.github/agents/`.
+
+| Step | Agent | Output |
 | --- | --- | --- |
-| 1 Requirements | `/requirements` | docs/stories/KEY/requirements.md + Jira comment |
-| 2 Architecture | `/architecture` | docs/stories/KEY/architecture.md (the story's change against docs/architecture-overview.md) |
-| 3 Design review | `/design-review` | docs/stories/KEY/design-review.md |
-| 4 Implementation plan | `/impl-plan` | docs/stories/KEY/impl-plan.md |
+| 1 Requirements | ECART Requirements | docs/stories/KEY/requirements.md + Jira comment |
+| 2 Architecture | ECART Architecture | docs/stories/KEY/architecture.md (the story's change against docs/architecture-overview.md) |
+| 3 Design review | ECART Design Review | docs/stories/KEY/design-review.md |
+| 4 Implementation plan | ECART Implementation Plan | docs/stories/KEY/impl-plan.md |
+| 5 Implementation | ECART Implementation | Implementation and tests from impl-plan.md |
+| 6 Code review | ECART Code Review | docs/stories/KEY/review-notes.md |
+| 7 Verification | ECART Verification | docs/stories/KEY/verify-notes.md |
+| 8 Pull request | ECART PR Description | PR description |
 
 Commit after each step, e.g. `git commit -m "ECART-2: Step 1 requirements"`.
